@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dənə coffee shop</title>
+<meta name="claude:search" content="Animasiyalı, 3D coffee-shop saytı prototipi: üç səhifə (ana səhifə, menyu, bizimlə). Scroll etdikcə kofe dənələri partlayır, espresso süd ilə qarışıb latte olur və üzərində ürək açılır. Menyu və bizimlə səhifələrində karton take-away stəkan var; səhifələr arası keçiddə stəkanlara espresso və kapuçino tökülür, köpük qabarır. Tünd espresso rəngli, motion dizaynlı qəhvəxana veb-saytı.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b100a;--ink:#f6ece0;--mute:#c9b4a0;--foam:#efe2cf;--crema:#c98b4e;--acc:#ff5b24;--card:rgba(27,16,10,.74);--line:rgba(246,236,224,.14)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:auto}
+body{margin:0;background:radial-gradient(120% 90% at 75% 20%,#3d2416 0%,#24150d 45%,var(--bg) 75%) fixed;color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,system-ui,sans-serif;font-weight:800;line-height:1.02;margin:0 0 .4em}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 24px;border-radius:999px;background:var(--acc);color:#1b100a;font-weight:700;text-decoration:none;border:0;cursor:pointer;font-size:16px;transition:transform .25s,box-shadow .25s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(255,91,36,.35)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em}.w>span{display:inline-block;transform:translateY(105%);transition:transform .9s cubic-bezier(.2,.8,.2,1)}.in .w>span,.in.w>span{transform:none}
+.rv{opacity:0;transform:translateY(40px);transition:opacity .9s,transform .9s cubic-bezier(.2,.8,.2,1)}.rv.in{opacity:1;transform:none}
+.note{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.w>span{transform:none}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px clamp(16px,4vw,48px);background:linear-gradient(var(--bg),rgba(27,16,10,0))}
+.logo{font:800 26px Unbounded,sans-serif;text-decoration:none;letter-spacing:-.02em}.logo i{color:var(--acc);font-style:normal}
+.top nav{display:flex;gap:4px;background:rgba(246,236,224,.07);padding:5px;border-radius:999px;backdrop-filter:blur(10px)}
+.top nav a{text-decoration:none;padding:9px 16px;border-radius:999px;font-weight:600;font-size:15px;transition:background .3s,color .3s}
+.top nav a.act{background:var(--ink);color:var(--bg)}
+.top .btn{min-height:44px;padding:0 20px}
+@media(max-width:720px){.top .btn{display:none}.top nav a{padding:9px 11px;font-size:14px}.logo{font-size:22px}}
+#gl,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gl{z-index:0;pointer-events:none}#fx{z-index:40;pointer-events:none}
+.meter{position:fixed;right:14px;top:50%;width:4px;height:120px;margin-top:-60px;border-radius:4px;background:var(--line);z-index:15;overflow:hidden}
+.meter i{position:absolute;inset:auto 0 0;height:0;background:var(--crema);border-radius:4px}
+main{position:relative;z-index:2}
+.pg{display:none}.pg.on{display:block}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
+</style>
+<header class="top">
+  <a href="#ana" class="logo" data-go="ana">dənə<i>.</i></a>
+  <nav aria-label="Səhifələr"><a href="#ana" data-go="ana">Ana səhifə</a><a href="#menyu" data-go="menyu">Menyu</a><a href="#bizimle" data-go="bizimle">Bizimlə</a></nav>
+  <a class="btn" href="#menyu" data-go="menyu">Sifariş et</a>
+</header>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="meter" aria-hidden="true"><i id="meter"></i></div>
+
+<main>
+<!-- ============ ANA SƏHİFƏ ============ -->
+<section class="pg" id="p-ana">
+<style>
+.s{min-height:100vh;display:flex;align-items:center}
+.hero{padding-top:90px}
+.hero h1{font-size:clamp(46px,8vw,112px);letter-spacing:-.03em;max-width:9ch}
+.hero p{font-size:clamp(17px,1.6vw,20px);color:var(--mute);max-width:34ch;margin:0 0 28px}
+.hero .row{display:flex;flex-wrap:wrap;gap:12px}
+.txt{max-width:500px}
+.txt h2{font-size:clamp(32px,4.4vw,56px);letter-spacing:-.02em}
+.txt p{color:var(--mute);font-size:17px;margin:0}
+.s:not(.hero) .txt{background:var(--card);backdrop-filter:blur(14px);padding:28px;border-radius:26px}
+.lab{display:inline-block;font-weight:700;color:var(--acc);margin-bottom:14px}
+.mq{overflow:hidden;background:var(--acc);color:#1b100a;transform:rotate(-2deg);margin:0 -20px;position:relative;z-index:3}
+.mq div{display:flex;width:max-content;animation:mq 26s linear infinite;font:800 clamp(22px,3vw,38px) Unbounded,sans-serif;padding:14px 0}
+.mq span{padding:0 28px;white-space:nowrap}.mq span::after{content:"●";margin-left:56px;font-size:.5em;vertical-align:middle}
+@keyframes mq{to{transform:translateX(-50%)}}
+.tall{min-height:130vh}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--line);border-radius:28px;overflow:hidden;width:100%}
+.facts div{background:var(--card);backdrop-filter:blur(14px);padding:clamp(22px,3vw,40px)}
+.facts b{display:block;font:800 clamp(40px,6vw,84px)/1 Unbounded,sans-serif;color:var(--foam)}
+.facts b em{font-style:normal;color:var(--acc);font-size:.45em;margin-left:6px}
+.facts span{color:var(--mute)}
+.cta{text-align:center;justify-content:center}
+.cta h2{font-size:clamp(36px,6vw,80px);max-width:12ch;margin:0 auto .5em}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--mute);font-size:14px;position:relative;z-index:2;background:var(--bg)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+@media(max-width:900px){
+ .hero{align-items:flex-end;padding-bottom:9vh}
+ .s:not(.hero):not(.cta) .txt{background:var(--card);backdrop-filter:blur(14px);padding:24px;border-radius:24px;margin-top:40vh}
+ .facts{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+  <div class="s hero"><div class="wrap">
+    <span class="lab rv">Bakıda qovrulan kofe</span>
+    <h1 data-split>Dənədən<br>fincana.</h1>
+    <p class="rv">Hər fincan bir dənədən başlayır. Aşağı sürüşdür — dənələr partlasın, süd espressoya qarışsın, latte gözünün qabağında yaransın.</p>
+    <div class="row rv"><a class="btn" href="#menyu" data-go="menyu">Menyuya bax →</a><a class="btn ghost" href="#bizimle" data-go="bizimle">Qəhvəxana haqqında</a></div>
+  </div></div>
+
+  <div class="mq" aria-hidden="true"><div id="mq"></div></div>
+
+  <div class="s tall" id="s2"><div class="wrap"><div class="txt">
+    <span class="lab rv">Dənə</span>
+    <h2 data-split>Hər dənə öz dadı ilə partlayır.</h2>
+    <p class="rv">Arabika dənələri kiçik partiyalarla qovrulur ki, şokolad, karamel və meyvə notları itməsin. Scroll etdikcə dənələrin ətrafa səpələnməsinə bax.</p>
+  </div></div></div>
+
+  <div class="s tall" id="s3"><div class="wrap"><div class="txt">
+    <span class="lab rv">Süd</span>
+    <h2 data-split>Espresso süd ilə qarşılaşır.</h2>
+    <p class="rv">Buxarla 60–65°C-yə qədər isidilmiş süd incə axınla espressoya tökülür. Tünd rəng yavaş-yavaş karamel tonuna keçir — budur latte.</p>
+  </div></div></div>
+
+  <div class="s" id="s4"><div class="wrap"><div class="txt">
+    <span class="lab rv">Latte art</span>
+    <h2 data-split>Və köpüyün üstündə ürək açılır.</h2>
+    <p class="rv">Barista son saniyədə fincanı əyir, süd köpüyü səthdə naxışa çevrilir. Ürək, tülpan, rozetta — hər sifarişdə başqa.</p>
+  </div></div></div>
+
+  <div class="s" id="s5"><div class="wrap" style="width:100%">
+    <div class="facts rv">
+      <div><b>18<em>q</em></b><span>ikiqat espresso üçün üyüdülmüş kofe</span></div>
+      <div><b>9<em>bar</em></b><span>espresso maşınında təzyiq</span></div>
+      <div><b>25–30<em>san</em></b><span>bir şotun dəmlənmə vaxtı</span></div>
+    </div>
+  </div></div>
+
+  <div class="s cta"><div class="wrap">
+    <h2 data-split>İndi seçmək növbəsi səndə.</h2>
+    <a class="btn rv" href="#menyu" data-go="menyu">Menyunu aç →</a>
+  </div></div>
+  <footer><div class="wrap"><span>© dənə. coffee shop — prototip</span><span>Brend, ünvan və qiymətlər nümunədir</span></div></footer>
+</section>
+
+<!-- ============ MENYU ============ -->
+<section class="pg" id="p-menyu">
+<style>
+.menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,60px);padding-top:110px;padding-bottom:60px;min-height:100vh}
+.menu h1{font-size:clamp(40px,6vw,76px);letter-spacing:-.03em}
+.menu .intro{color:var(--mute);max-width:40ch;margin:0 0 24px}
+#drinks{display:grid;gap:10px}
+.dr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;text-align:left;width:100%;padding:18px 22px;border-radius:22px;border:0;background:var(--card);backdrop-filter:blur(12px);color:var(--ink);font:inherit;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);transition:background .35s,color .35s,transform .35s}
+.dr:hover{transform:translateX(8px)}
+.dr .dn{font:700 20px Unbounded,sans-serif}
+.dr .dp{font-weight:700;font-size:18px;grid-row:span 2;align-self:center}
+.dr .dd{color:var(--mute);font-size:15px}
+.dr.on{background:var(--acc);color:#1b100a;box-shadow:none}.dr.on .dd{color:#3b1d0e}
+.stage{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:50px;pointer-events:none}
+.stage h2{font-size:clamp(34px,4.6vw,64px);margin:0}
+.stage p{color:var(--mute);max-width:36ch;margin:.4em 0 0}
+@media(max-width:900px){.menu{grid-template-columns:minmax(0,1fr)}.stage{position:relative;height:auto;min-height:56vh;order:-1;padding-bottom:10px}}
+</style>
+  <div class="wrap menu">
+    <div>
+      <h1 data-split>Menyu</h1>
+      <p class="intro rv">Bir içki seç — barista onu elə indi, sağdakı fincana tökəcək.</p>
+      <div id="drinks" class="rv"></div>
+      <p class="note rv" style="margin-top:14px">Qiymətlər nümunədir.</p>
+    </div>
+    <div class="stage" aria-live="polite"><h2 id="dname">Latte</h2><p id="dinfo"></p></div>
+  </div>
+  <footer><div class="wrap"><span>© dənə. coffee shop — prototip</span><span>Brend, ünvan və qiymətlər nümunədir</span></div></footer>
+</section>
+
+<!-- ============ BİZİMLƏ ============ -->
+<section class="pg" id="p-bizimle">
+<style>
+.ab{padding-top:120px;padding-bottom:60px}
+.ab h1{font-size:clamp(40px,6.4vw,88px);letter-spacing:-.03em;max-width:11ch}
+.ab .lead{font-size:clamp(17px,1.6vw,20px);color:var(--mute);max-width:46ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:clamp(40px,8vh,90px);max-width:820px}
+.card{background:var(--card);backdrop-filter:blur(14px);border-radius:26px;padding:clamp(22px,3vw,32px);box-shadow:inset 0 0 0 1px var(--line)}
+.card h3{font-size:22px}
+.hrs div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.hrs div:last-child{border:0}
+.hrs b{font-weight:700}
+form{display:grid;gap:12px}
+label{font-weight:600;font-size:15px;display:grid;gap:6px}
+input,textarea{font:16px Manrope,sans-serif;color:var(--ink);background:rgba(246,236,224,.06);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:46px}
+textarea{min-height:100px;resize:vertical}
+#sent{color:var(--acc);font-weight:600;margin:0;min-height:1.6em}
+.wide{grid-column:1/-1}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}.ab{padding-top:46vh}}
+</style>
+  <div class="wrap ab">
+    <h1 data-split>Kiçik qovurma otağı, böyük fincanlar.</h1>
+    <p class="lead rv">dənə. səhər tezdən açılan, kofesini özü qovuran məhəllə qəhvəxanasıdır. Dənələri yaşıl halda alırıq, hər həftə qovururuq və iki həftədən köhnə dən fincana düşmür.</p>
+    <div class="grid">
+      <div class="card rv"><h3>İş saatları</h3>
+        <div class="hrs"><div><span>B.e. – Cümə</span><b>07:30 – 22:00</b></div><div><span>Şənbə</span><b>09:00 – 23:00</b></div><div><span>Bazar</span><b>09:00 – 21:00</b></div></div>
+      </div>
+      <div class="card rv"><h3>Ünvan</h3>
+        <p style="margin:0 0 10px;color:var(--mute)">Nümunə küçəsi 12, Bakı</p>
+        <p style="margin:0 0 10px;color:var(--mute)">+994 00 000 00 00</p>
+        <p class="note" style="margin:0">Ünvan və telefon nümunədir.</p>
+      </div>
+      <div class="card rv wide"><h3>Bizə yaz</h3>
+        <form id="f">
+          <label>Adın<input id="fn" required autocomplete="name"></label>
+          <label>Mesajın<textarea id="fm" required></textarea></label>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center"><button class="btn" type="submit">Göndər</button><p id="sent" role="status"></p></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <footer><div class="wrap"><span>© dənə. coffee shop — prototip</span><span>Brend, ünvan və qiymətlər nümunədir</span></div></footer>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const sm=(v,a,b)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t<.5?4*t*t*t:1-((-2*t+2)**3)/2;
+
+/* ---------- content ---------- */
+const words=['Espresso','Latte','Kapuçino','Flat white','Moka','Soyuq brew','Raf'];
+$('#mq').innerHTML=[...words,...words].map(w=>`<span>${w}</span>`).join('');
+
+const drinks=[
+ {n:'Espresso',d:'Qısa, sıx, qalın kremalı',p:3.5,mix:0,art:'none',x:'25 saniyəlik şot, üstündə qızılı krema. Süd yoxdur — təmiz dən dadı.'},
+ {n:'Amerikano',d:'Espresso + isti su',p:4,mix:.04,art:'none',x:'İkiqat espresso isti su ilə uzadılır. Yüngül, amma güclü.'},
+ {n:'Kapuçino',d:'Espresso, süd, qalın köpük',p:5,mix:.62,art:'tulip',x:'Bərabər espresso, süd və köpük. Üzərində tülpan naxışı.'},
+ {n:'Latte',d:'Çox süd, incə köpük',p:5.5,mix:.84,art:'rosetta',x:'Yumşaq, kremli, karamel rəngli. Üzərində rozetta yarpağı.'},
+ {n:'Flat white',d:'İkiqat şot, nazik köpük',p:5.5,mix:.58,art:'heart',x:'Daha az süd, daha çox kofe dadı. Ortada ürək.'},
+ {n:'Moka',d:'Espresso, şokolad, süd',p:6,mix:.42,art:'cocoa',x:'Tünd şokoladla espresso, üstünə kakao tozu səpilir.'},
+ {n:'Raf',d:'Vanil və qaymaqla çalınmış',p:6.5,mix:.95,art:'none',x:'Espresso qaymaq və vanil şəkəri ilə birlikdə çalınır. Şirin və məxməri.'}
+];
+const foamOf={Espresso:0,Amerikano:0,'Kapuçino':1,Latte:.55,'Flat white':.3,Moka:.45,Raf:.8};let sel=3,pourT0=performance.now();
+$('#drinks').innerHTML=drinks.map((d,i)=>`<button class="dr${i===sel?' on':''}" data-i="${i}"><span class="dn">${d.n}</span><span class="dp">${d.p.toFixed(2)} ₼</span><span class="dd">${d.d}</span></button>`).join('');
+function pick(i){sel=i;$$('.dr').forEach((b,j)=>b.classList.toggle('on',j===i));$('#dname').textContent=drinks[i].n;$('#dinfo').textContent=drinks[i].x;pourT0=performance.now()}
+$('#drinks').addEventListener('click',e=>{const b=e.target.closest('.dr');if(b)pick(+b.dataset.i)});
+pick(sel);
+
+$('#f').addEventListener('submit',e=>{e.preventDefault();$('#sent').textContent='Sağ ol, '+$('#fn').value.trim()+'! Bu prototipdir — mesaj heç yerə göndərilmədi.';e.target.reset()});
+
+/* ---------- split headings + reveal ---------- */
+$$('[data-split]').forEach(h=>{
+ h.innerHTML=h.innerHTML.split(/(<br>)/).map(p=>p==='<br>'?p:p.split(' ').filter(Boolean).map(w=>`<span class="w"><span>${w}</span></span>`).join(' ')).join('');
+ h.querySelectorAll('.w>span').forEach((s,i)=>s.style.transitionDelay=i*70+'ms');
+});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.15});
+
+/* ---------- pages ---------- */
+const pages=['ana','menyu','bizimle'];let cur=null;
+function showPage(id){
+ cur=id;
+ $$('.pg').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));
+ $$('[data-go]').forEach(a=>a.classList.toggle('act',a.dataset.go===id));
+ window.scrollTo(0,0);
+ $$('#p-'+id+' .rv, #p-'+id+' [data-split]').forEach(el=>{el.classList.remove('in');io.unobserve(el);io.observe(el)});
+ if(id==='menyu')pourT0=performance.now()+700;
+}
+let click={x:innerWidth/2,y:innerHeight/2};
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-go]');if(!a)return;
+ e.preventDefault();click={x:e.clientX,y:e.clientY};
+ const id=a.dataset.go;if(id===cur)return;
+ location.hash=id;
+});
+const hashPage=()=>{const h=location.hash.slice(1);return pages.includes(h)?h:'ana'};
+addEventListener('hashchange',()=>{const id=hashPage();if(id!==cur)startFx(id)});
+
+/* ---------- transition canvas ---------- */
+const fx=$('#fx'),fc=fx.getContext('2d');let FW=0,FH=0;
+const pal={ana:['#2a160c','#160b05','#f6ece0'],menyu:['#ff6a30','#d93d0c','#1b100a'],bizimle:['#f3e8d8','#d9c2a3','#2a160c']};
+let fxA=null,pending=null;
+function startFx(id,intro){
+ if(fxA){pending=id;return}
+ if(RM){showPage(id);return}
+ fxA={t0:performance.now()-(intro?450:0),id,c:pal[id],sw:!!intro,
+  drips:Array.from({length:10},()=>({x:Math.random(),l:50+Math.random()*140,w:10+Math.random()*18})),
+  beans:intro?[]:Array.from({length:28},()=>{const a=Math.random()*Math.PI*2,s=4+Math.random()*10;return{x:click.x,y:click.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-7,r:Math.random()*6,vr:(Math.random()-.5)*.4,z:7+Math.random()*7}})};
+}
+function bean2d(p){fc.save();fc.translate(p.x,p.y);fc.rotate(p.r);fc.fillStyle='#3d1f0e';fc.beginPath();fc.ellipse(0,0,p.z,p.z*.68,0,0,Math.PI*2);fc.fill();
+ fc.strokeStyle='#160903';fc.lineWidth=1.8;fc.beginPath();fc.moveTo(-p.z*.8,0);fc.quadraticCurveTo(0,p.z*.4,p.z*.8,0);fc.stroke();
+ fc.fillStyle='rgba(255,220,190,.18)';fc.beginPath();fc.ellipse(-p.z*.25,-p.z*.3,p.z*.35,p.z*.15,-.3,0,Math.PI*2);fc.fill();fc.restore()}
+function paper2d(x,bot,w,h,lvl,col,foam,lidT,t,label,ink){
+ const top=bot-h,bw=w*.7,rx=w/2;
+ fc.fillStyle='rgba(0,0,0,.22)';fc.beginPath();fc.ellipse(x,bot+4,bw*.62,7,0,0,Math.PI*2);fc.fill();
+ fc.fillStyle='#fbf7f1';fc.beginPath();fc.moveTo(x-rx,top);fc.lineTo(x+rx,top);fc.lineTo(x+bw/2,bot);fc.lineTo(x-bw/2,bot);fc.closePath();fc.fill();
+ fc.fillStyle='rgba(0,0,0,.06)';fc.beginPath();fc.moveTo(x+rx*.45,top);fc.lineTo(x+rx,top);fc.lineTo(x+bw/2,bot);fc.lineTo(x+bw*.22,bot);fc.closePath();fc.fill();
+ const s1=top+h*.32,s2=top+h*.66,wa=y=>rx-(rx-bw/2)*((y-top)/h);
+ fc.fillStyle='#b9844e';fc.beginPath();fc.moveTo(x-wa(s1),s1);fc.lineTo(x+wa(s1),s1);fc.lineTo(x+wa(s2),s2);fc.lineTo(x-wa(s2),s2);fc.closePath();fc.fill();
+ fc.fillStyle='#3b1f0e';fc.font=`800 ${Math.round(w*.15)}px Unbounded,sans-serif`;fc.textAlign='center';fc.textBaseline='middle';fc.fillText('dənə.',x,(s1+s2)/2);
+ fc.fillStyle='#2a170d';fc.beginPath();fc.ellipse(x,top,rx*.95,w*.08,0,0,Math.PI*2);fc.fill();
+ if(lvl>0){fc.fillStyle=col;fc.beginPath();fc.ellipse(x,top+(1-lvl)*w*.05,rx*.95*(.6+.4*lvl),w*.08*(.6+.4*lvl),0,0,Math.PI*2);fc.fill()}
+ fc.strokeStyle='#fffdf9';fc.lineWidth=Math.max(3,w*.035);fc.beginPath();fc.ellipse(x,top,rx,w*.085,0,0,Math.PI*2);fc.stroke();
+ if(foam>0){
+  const n=9;for(let i=0;i<n;i++){const f=i/(n-1)-.5,r=w*(.16+.08*Math.sin(i*2.1+1))*foam*(1+.08*Math.sin(t*7+i*1.3)),bx=x+f*w*.8,by=top-foam*w*(.08+.2*(1-Math.abs(f)*1.6))-Math.sin(t*5+i)*2;
+   fc.fillStyle='#f6e9d6';fc.beginPath();fc.arc(bx,by,r,0,Math.PI*2);fc.fill();fc.strokeStyle='rgba(170,120,80,.35)';fc.lineWidth=1.5;fc.stroke();
+   fc.fillStyle='rgba(255,255,255,.7)';fc.beginPath();fc.arc(bx-r*.3,by-r*.35,r*.22,0,Math.PI*2);fc.fill()}
+  fc.lineWidth=2;for(let j=0;j<8;j++){const ph=(t*1.1+j/8)%1,bx=x+Math.sin(j*2.7)*w*.35,by=top-foam*w*.25-ph*90;fc.strokeStyle=`rgba(246,233,214,${(1-ph)*foam})`;fc.beginPath();fc.arc(bx,by,3+(j%3)*2.5,0,Math.PI*2);fc.stroke()}
+ }
+ if(lidT>0){const ly=top-6-(1-lidT)*160;fc.globalAlpha=Math.min(1,lidT*3);
+  fc.fillStyle='#ffffff';fc.beginPath();fc.ellipse(x,ly+4,rx*1.05,w*.09,0,0,Math.PI*2);fc.fill();
+  fc.fillStyle='#ece6de';fc.beginPath();fc.moveTo(x-rx*1.05,ly+4);fc.lineTo(x-rx*.85,ly-w*.14);fc.lineTo(x+rx*.85,ly-w*.14);fc.lineTo(x+rx*1.05,ly+4);fc.closePath();fc.fill();
+  fc.fillStyle='#ffffff';fc.beginPath();fc.ellipse(x,ly-w*.14,rx*.85,w*.06,0,0,Math.PI*2);fc.fill();
+  fc.fillStyle='#2a170d';fc.beginPath();fc.ellipse(x+rx*.45,ly-w*.14,w*.07,w*.022,0,0,Math.PI*2);fc.fill();fc.globalAlpha=1}
+ fc.fillStyle=ink;fc.font='700 15px Manrope,sans-serif';fc.textAlign='center';fc.textBaseline='alphabetic';fc.fillText(label,x,bot+32);
+}
+function drawFx(now){
+ const A=fxA,t=(now-A.t0)/1000,W=FW,H=FH;
+ fc.clearRect(0,0,W,H);
+ const g=fc.createLinearGradient(0,0,0,H);g.addColorStop(0,A.c[0]);g.addColorStop(1,A.c[1]);fc.fillStyle=g;
+ const wav=x=>Math.sin(x*.012+t*6)*18+Math.sin(x*.029-t*4)*8;
+ let shift=0;
+ if(t<.45){const Y=H-ease(t/.45)*H*1.12;fc.beginPath();fc.moveTo(0,H);fc.lineTo(W,H);for(let x=W;x>=-12;x-=12)fc.lineTo(x,Y+wav(x));fc.closePath();fc.fill()}
+ else if(t<1.85)fc.fillRect(0,0,W,H);
+ else{const e=ease(clamp((t-1.85)/.55)),Y=H-e*H*1.15;shift=-e*H*1.15;fc.beginPath();fc.moveTo(0,0);fc.lineTo(W,0);for(let x=W;x>=-12;x-=12)fc.lineTo(x,Y+wav(x)*(1-e*.5));fc.closePath();fc.fill()}
+ if(t>=1.5&&!A.sw){A.sw=true;showPage(A.id)}
+ const w1=Math.min(135,W*.24),w2=w1*1.3,h1=w1*1.15,h2=w2*1.4,gap=Math.min(W*.2,150),x1=W/2-gap,x2=W/2+gap;
+ const enter=ease(clamp((t-.3)/.35)),bot=H*.66+(1-enter)*H*.7+shift,top1=bot-h1,top2=bot-h2;
+ const strm=(x,y0,y1,w,c)=>{if(y1>y0){fc.fillStyle=c;fc.fillRect(x-w/2,y0,w,y1-y0);fc.beginPath();fc.arc(x,y1,w*.7,0,Math.PI*2);fc.fill()}};
+ if(t<1.6){
+  const h=k=>ease(clamp(k/.15));
+  strm(x1+4,h(t-1.1)*top1,h(t-.6)*top1,7,'#3a1b0b');
+  strm(x2+5,h(t-.98)*top2,h(t-.6)*top2,8,'#3a1b0b');
+  strm(x2-6,h(t-1.45)*top2,h(t-.95)*top2,11,'#f6ecdf');
+ }
+ const l1=clamp((t-.68)/.5),l2=clamp((t-.68)/.75),m2=clamp((t-1)/.4);
+ const c2=`rgb(${[58,27,11].map((v,i)=>Math.round(lerp(v,[200,150,105][i],m2)))})`;
+ const foam=ease(clamp((t-1.12)/.4)),lid=ease(clamp((t-1.55)/.22));
+ paper2d(x1,bot,w1,h1,l1,l1>.6?'#7a4220':'#3a1b0b',0,lid,t,'Espresso',A.c[2]);
+ paper2d(x2,bot,w2,h2,l2,c2,foam*(1-lid*.55),lid,t,'Kapuçino',A.c[2]);
+ A.beans.forEach(p=>{p.vy+=.38;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;bean2d(p)});
+ if(t>2.42){fxA=null;fc.clearRect(0,0,W,H);if(pending){const p=pending;pending=null;if(p!==cur)startFx(p)}}
+}
+
+/* ---------- 3D scene ---------- */
+const glc=$('#gl');let R=null,scene,camera,cup,surf,stream,beans,steam,drops=[],tex,beanData=[],N=0,spin=0;
+const st={cx:1.7,cy:0,cs:1,burst:0,mix:0,art:0,head:0,tail:0,camTop:0,orbit:1,foam:0,lid:0};let holder,paper,psurf,dome,bubs,lid,bubData=[];
+const cv={...st};let artType='heart',shownType='heart',streamMilk=true;
+let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1});
+
+const tc=document.createElement('canvas');tc.width=tc.height=512;const tx=tc.getContext('2d');let tKey='';
+function drawSurf(mix,a,type){
+ const key=type+'|'+Math.round(mix*40)+'|'+Math.round(a*40);if(key===tKey)return false;tKey=key;
+ const c=[46,22,10].map((v,i)=>Math.round(lerp(v,[198,142,94][i],mix))),base=`rgb(${c})`;
+ const g=tx.createRadialGradient(256,256,20,256,256,256);g.addColorStop(0,base);g.addColorStop(.8,base);g.addColorStop(1,`rgb(${c.map(v=>v*.55|0)})`);
+ tx.globalAlpha=1;tx.fillStyle=g;tx.fillRect(0,0,512,512);
+ if(mix<.5){tx.globalAlpha=(1-mix*2)*.6;const cg=tx.createRadialGradient(256,256,40,256,256,250);cg.addColorStop(0,'rgba(200,125,62,.25)');cg.addColorStop(.65,'rgba(205,130,64,.95)');cg.addColorStop(1,'rgba(110,55,22,.3)');tx.fillStyle=cg;tx.fillRect(0,0,512,512)}
+ if(a>.01&&type!=='none'){
+  tx.globalAlpha=a;const foam='#f8efe3';tx.fillStyle=foam;
+  if(type==='heart'){tx.beginPath();tx.moveTo(256,382);tx.bezierCurveTo(88,290,108,128,205,133);tx.bezierCurveTo(238,136,256,163,256,186);tx.bezierCurveTo(256,163,274,136,307,133);tx.bezierCurveTo(404,128,424,290,256,382);tx.fill();
+   tx.strokeStyle=base;tx.lineWidth=4;tx.beginPath();tx.moveTo(256,150);tx.lineTo(256,372);tx.stroke()}
+  else if(type==='rosetta'){for(let i=0;i<7;i++){const y=350-i*32,rx=122-i*13,ry=30-i*2;tx.fillStyle=foam;tx.beginPath();tx.ellipse(256,y,rx,ry,0,0,Math.PI*2);tx.fill();tx.fillStyle=base;tx.beginPath();tx.ellipse(256,y-9,rx*.88,ry*.72,0,0,Math.PI*2);tx.fill()}
+   tx.fillStyle=foam;tx.beginPath();tx.arc(256,118,16,0,Math.PI*2);tx.fill();tx.strokeStyle=base;tx.lineWidth=5;tx.beginPath();tx.moveTo(256,110);tx.lineTo(256,395);tx.stroke()}
+  else if(type==='tulip'){[[256,318,80,1],[256,230,60,1],[256,162,44,0]].forEach(([x,y,r,cut])=>{tx.fillStyle=foam;tx.beginPath();tx.arc(x,y,r,0,Math.PI*2);tx.fill();if(cut){tx.fillStyle=base;tx.beginPath();tx.arc(x,y-16,r*.78,0,Math.PI*2);tx.fill()}});
+   tx.strokeStyle=base;tx.lineWidth=4;tx.beginPath();tx.moveTo(256,135);tx.lineTo(256,392);tx.stroke()}
+  else if(type==='cocoa'){tx.beginPath();tx.arc(256,256,205,0,Math.PI*2);tx.fill();let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;tx.fillStyle='rgba(78,38,16,.6)';
+   for(let i=0;i<1500;i++){const an=rnd()*Math.PI*2,rr=Math.sqrt(rnd())*150;tx.fillRect(256+Math.cos(an)*rr,256+Math.sin(an)*rr,2.6,2.6)}}
+  tx.globalAlpha=1;
+ }
+ return true;
+}
+
+function init3d(){
+ R=new THREE.WebGLRenderer({canvas:glc,antialias:true,alpha:true});
+ R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.setClearColor(0,0);
+ R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+ scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(38,1,.1,100);
+ scene.add(new THREE.HemisphereLight(0xffe7cc,0x2a160c,.85));
+ const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(-3,6,5);scene.add(key);
+ const rim=new THREE.PointLight(0xff7a3a,1.6,30);rim.position.set(3,2.5,-3);scene.add(rim);
+ holder=new THREE.Group();scene.add(holder);cup=new THREE.Group();holder.add(cup);
+ const V=(a)=>a.map(([x,y])=>new THREE.Vector2(x,y));
+ const ceramic=new THREE.MeshPhysicalMaterial({color:0xf3ede4,roughness:.22,clearcoat:1,clearcoatRoughness:.15,side:THREE.DoubleSide});
+ const body=new THREE.Mesh(new THREE.LatheGeometry(V([[0,0],[.6,0],[.7,.05],[.78,.25],[.92,.8],[1.02,1.25],[1.05,1.32],[1,1.345],[.95,1.3],[.86,.85],[.72,.3],[.62,.14],[0,.14]]),72),ceramic);
+ body.position.y=.07;cup.add(body);
+ const handle=new THREE.Mesh(new THREE.TorusGeometry(.32,.075,18,48,Math.PI),ceramic);handle.rotation.z=-Math.PI/2;handle.position.set(.98,.8,0);cup.add(handle);
+ const saucer=new THREE.Mesh(new THREE.LatheGeometry(V([[0,0],[1.2,.02],[1.55,.1],[1.64,.17],[1.6,.19],[1.3,.11],[.8,.08],[0,.08]]),72),new THREE.MeshPhysicalMaterial({color:0xe8400f,roughness:.35,clearcoat:.8,side:THREE.DoubleSide}));
+ saucer.position.y=-.01;cup.add(saucer);
+ tex=new THREE.CanvasTexture(tc);tex.encoding=THREE.sRGBEncoding;drawSurf(0,0,'heart');tex.needsUpdate=true;
+ surf=new THREE.Mesh(new THREE.CircleGeometry(.915,64),new THREE.MeshStandardMaterial({map:tex,roughness:.3}));surf.rotation.x=-Math.PI/2;surf.position.y=1.22;cup.add(surf);
+ const sg=new THREE.CylinderGeometry(.055,.085,1,16,1,true);sg.translate(0,-.5,0);
+ stream=new THREE.Mesh(sg,new THREE.MeshStandardMaterial({color:0xf3ead9,roughness:.25}));stream.position.x=.12;holder.add(stream);
+ const dg=new THREE.SphereGeometry(.04,10,8),dm=new THREE.MeshStandardMaterial({color:0xf8efe3,roughness:.3});
+ for(let i=0;i<16;i++){const m=new THREE.Mesh(dg,dm);holder.add(m);drops.push(m)}
+ // beans
+ const bg=new THREE.SphereGeometry(.15,24,16),pa=bg.attributes.position;
+ for(let i=0;i<pa.count;i++){let x=pa.getX(i),y=pa.getY(i)*1.38,z=pa.getZ(i)*.72;if(z>0)z-=.05*Math.exp(-(x*x)/.0009);pa.setXYZ(i,x,y,z)}
+ bg.computeVertexNormals();
+ N=innerWidth<700?46:84;
+ beans=new THREE.InstancedMesh(bg,new THREE.MeshStandardMaterial({color:0x2b1207,roughness:.38,metalness:.1}),N);scene.add(beans);
+ for(let i=0;i<N;i++){const a=Math.random()*Math.PI*2;const d=new THREE.Vector3(Math.cos(a),(Math.random()-.35)*1.3,Math.sin(a)).normalize();
+  beanData.push({a,r:1.9+Math.random()*1.7,h:-.9+Math.random()*2.9,sp:.1+Math.random()*.18,d,f:6+Math.random()*7,rx:Math.random()*2,ry:Math.random()*2,s:.75+Math.random()*.6})}
+ // steam
+ const sc=document.createElement('canvas');sc.width=sc.height=64;const s2=sc.getContext('2d');const rg=s2.createRadialGradient(32,32,0,32,32,32);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(1,'rgba(255,255,255,0)');s2.fillStyle=rg;s2.fillRect(0,0,64,64);
+ const sp=new Float32Array(30*3);const sgeo=new THREE.BufferGeometry();sgeo.setAttribute('position',new THREE.BufferAttribute(sp,3));
+ steam=new THREE.Points(sgeo,new THREE.PointsMaterial({map:new THREE.CanvasTexture(sc),size:.7,transparent:true,depthWrite:false,opacity:.25}));holder.add(steam);
+ // paper takeaway cup
+ paper=new THREE.Group();holder.add(paper);
+ const paperM=new THREE.MeshStandardMaterial({color:0xfbf8f3,roughness:.62,side:THREE.DoubleSide});
+ paper.add(new THREE.Mesh(new THREE.LatheGeometry(V([[0,0],[.6,0],[.62,.03],[.9,2.56],[.9,2.6],[.87,2.56],[.6,.07],[0,.07]]),72),paperM));
+ const rimT=new THREE.Mesh(new THREE.TorusGeometry(.905,.035,10,72),paperM);rimT.rotation.x=Math.PI/2;rimT.position.y=2.6;paper.add(rimT);
+ const kc=document.createElement('canvas');kc.width=1024;kc.height=256;const k2=kc.getContext('2d');
+ k2.fillStyle='#b9844e';k2.fillRect(0,0,1024,256);k2.fillStyle='rgba(60,30,12,.12)';for(let i=0;i<1024;i+=6)k2.fillRect(i,0,2,256);
+ k2.fillStyle='#3b1f0e';k2.font='800 78px Unbounded,Manrope,sans-serif';k2.textAlign='center';k2.textBaseline='middle';
+ [256,768].forEach(x=>k2.fillText('dənə.',x,135));k2.fillStyle='#ff5b24';k2.fillRect(0,18,1024,10);k2.fillRect(0,228,1024,10);
+ const ktex=new THREE.CanvasTexture(kc);ktex.encoding=THREE.sRGBEncoding;
+ const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.835,.728,1,72,1,true),new THREE.MeshStandardMaterial({map:ktex,roughness:.85,side:THREE.DoubleSide}));sleeve.position.y=1.3;paper.add(sleeve);
+ psurf=new THREE.Mesh(new THREE.CircleGeometry(.86,64),surf.material);psurf.rotation.x=-Math.PI/2;psurf.position.y=2.45;paper.add(psurf);
+ const foamM=new THREE.MeshStandardMaterial({color:0xf5e8d4,roughness:.95});
+ dome=new THREE.Mesh(new THREE.SphereGeometry(.875,48,16,0,Math.PI*2,0,Math.PI/2),foamM);dome.position.y=2.45;paper.add(dome);
+ bubs=new THREE.InstancedMesh(new THREE.SphereGeometry(.06,10,8),new THREE.MeshStandardMaterial({color:0xfff6ea,roughness:.2,transparent:true,opacity:.92}),44);paper.add(bubs);
+ for(let i=0;i<44;i++)bubData.push({a:Math.random()*Math.PI*2,r:Math.sqrt(Math.random())*.78,s:.5+Math.random()*1.1,k:3+Math.random()*5,ph:Math.random()*6});
+ lid=new THREE.Group();paper.add(lid);
+ const lidM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,side:THREE.DoubleSide});
+ lid.add(new THREE.Mesh(new THREE.LatheGeometry(V([[0,.26],[.56,.26],[.66,.2],[.72,.13],[.9,.12],[.97,.08],[.99,0],[.97,-.07],[.92,-.07]]),72),lidM));
+ const hole=new THREE.Mesh(new THREE.BoxGeometry(.22,.03,.07),new THREE.MeshStandardMaterial({color:0x2a170d}));hole.position.set(.3,.27,0);lid.add(hole);
+ size3d();
+}
+function size3d(){if(!R)return;R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+const dummy=window.THREE?new THREE.Object3D():null;
+
+function targets(now){
+ const asp=innerWidth/innerHeight,nar=asp<.95,vh=innerHeight,X=clamp(asp*1.55,1.4,2.8);
+ if(cur==='ana'){
+  const r=id=>$(id).getBoundingClientRect(),r2=r('#s2'),r3=r('#s3'),r4=r('#s4'),r5=r('#s5');
+  const bIn=clamp((vh-r2.top)/vh),u3=clamp((vh-r3.top)/r3.height),u4=clamp((vh-r4.top)/vh),ret=clamp((vh-r5.top)/vh);
+  st.burst=sm(bIn,.15,.85)*(1-sm(ret,.1,.9));st.head=sm(u3,.05,.22);st.tail=sm(u3,.78,.95);
+  st.mix=sm(u3,.12,.8);st.art=sm(u4,.1,.7);artType='heart';streamMilk=true;
+  st.camTop=sm(u3,.25,.75)*(1-sm(ret,0,.8));st.orbit=1;
+  st.cx=nar?0:X;st.cy=nar?.95:0;st.cs=nar?.7:1;st.foam=0;st.lid=0;
+ }else if(cur==='menyu'){
+  const d=drinks[sel],u=(now-pourT0)/1000;
+  const fa=foamOf[d.n]||0;st.foam=fa*sm(u,.45,1)*(1-sm(u,1.7,2.4));st.lid=1;
+  st.burst=0;st.orbit=1.1;st.head=sm(u,0,.25);st.tail=sm(u,1.1,1.4);
+  st.mix=u>0?d.mix:cv.mix;st.art=d.art==='none'?0:sm(u,2,2.6);artType=d.art;streamMilk=d.mix>.1;
+  st.camTop=.42;st.cx=nar?0:X*1.05;st.cy=nar?1.05:-.2;st.cs=nar?.45:.68;
+ }else{
+  st.burst=0;st.orbit=1.25;st.head=0;st.tail=0;st.mix=.84;st.art=1;artType='rosetta';st.foam=0;st.lid=0;
+  st.camTop=.12;st.cx=nar?0:X*1.1;st.cy=nar?1.4:.3;st.cs=nar?.42:.62;
+ }
+}
+
+function render3d(t){
+ for(const k in st){cv[k]+=(st[k]-cv[k])*((k==='head'||k==='tail')?.3:.085)}
+ if(cv.art<.05)shownType=artType;
+ if(drawSurf(cv.mix,cv.art,shownType))tex.needsUpdate=true;
+ const pap=cur!=='ana';cup.visible=!pap;paper.visible=pap;
+ const sy=pap?2.45:1.22,cs=cv.cs,base=cv.cy-(pap?1.3:.8)*cs,ct=cv.camTop;
+ holder.position.set(cv.cx,base,0);holder.scale.setScalar(cs);
+ holder.rotation.y=-.55+mx*.3+Math.sin(t*.5)*.08;holder.rotation.x=my*.05;
+ if(pap){const o=cv.lid;lid.position.set(lerp(0,-1.35,o),lerp(2.62,4.2,o)+Math.sin(t*1.3)*.06*o,lerp(0,.25,o));lid.rotation.set(lerp(0,.3,o),0,lerp(0,.6,o));
+  const f=cv.foam;dome.visible=f>.06;dome.scale.set(1,Math.max(.01,f*.55),1);
+  for(let i=0;i<44;i++){const B=bubData[i],x=Math.cos(B.a)*B.r,z=Math.sin(B.a)*B.r,hy=Math.sqrt(Math.max(0,1-(B.r/.875)**2))*.875*f*.55;
+   dummy.position.set(x,sy+hy+.01,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(B.s*clamp(f*3)*(.55+.45*Math.sin(t*B.k+B.ph)));dummy.updateMatrix();bubs.setMatrixAt(i,dummy.matrix)}
+  bubs.instanceMatrix.needsUpdate=true;bubs.visible=f>.03}
+ camera.position.set(cv.cx*ct*.15,lerp(1,6.9,ct),lerp(8.6,3.1,ct));
+ camera.lookAt(lerp(0,cv.cx*.3,ct),lerp(.15,base+sy*cs,ct),0);
+ // pour
+ const pouring=cv.head-cv.tail>.02;
+ spin=pouring?(spin+.05)%(Math.PI*2):spin*.95;surf.rotation.z=spin;psurf.rotation.z=spin;
+ const topY=sy+3.5,len=Math.max(0,(cv.head-cv.tail)*3.4);
+ stream.visible=len>.01;stream.position.y=topY-cv.tail*3.4;stream.scale.set(1,Math.max(len,.001),1);
+ stream.material.color.set(streamMilk?0xf3ead9:0x3a1d0d);
+ const splash=cv.head>.9&&cv.tail<.1;
+ drops.forEach((m,i)=>{m.visible=splash;if(!splash)return;const ph=(t*1.7+i/16)%1,an=i*2.4;m.position.set(.12+Math.cos(an)*ph*.55,sy+.08+Math.sin(ph*Math.PI)*.32,Math.sin(an)*ph*.55);m.material.color.set(streamMilk?0xf8efe3:0x4a2411)});
+ // steam
+ const p=steam.geometry.attributes.position;
+ for(let i=0;i<30;i++){const ph=(t*.25+i/30)%1;p.setXYZ(i,Math.sin(i*1.7+t)*.35*(1-ph*.3),sy+.25+(pap&&cv.lid<.5?.3:0)+ph*2.2,Math.cos(i*2.3+t*.7)*.3)}
+ p.needsUpdate=true;steam.material.opacity=.22*(1-ct*.6);
+ // beans
+ const b=cv.burst;
+ for(let i=0;i<N;i++){const B=beanData[i],an=B.a+t*B.sp,r=B.r*cv.orbit;
+  dummy.position.set(cv.cx+Math.cos(an)*r*cs+B.d.x*b*B.f,cv.cy+(B.h+Math.sin(t*.8+i)*.13)*cs+B.d.y*b*B.f,Math.sin(an)*r*cs+B.d.z*b*B.f);
+  const sp=1+b*5;dummy.rotation.set(B.rx*t*sp+i,B.ry*t*sp,t*.3+i*.3);dummy.scale.setScalar(B.s*cs*(1-.2*b));
+  dummy.updateMatrix();beans.setMatrixAt(i,dummy.matrix)}
+ beans.instanceMatrix.needsUpdate=true;
+ R.render(scene,camera);
+}
+
+/* ---------- loop ---------- */
+const meter=$('#meter');
+function resize(){FW=innerWidth;FH=innerHeight;const d=Math.min(devicePixelRatio||1,2);fx.width=FW*d;fx.height=FH*d;fc.setTransform(d,0,0,d,0,0);size3d()}
+addEventListener('resize',resize);
+function loop(now){
+ requestAnimationFrame(loop);
+ const max=document.documentElement.scrollHeight-innerHeight;meter.style.height=(max>0?scrollY/max*100:0)+'%';
+ targets(now);
+ if(R)render3d(now/1000);
+ if(fxA)drawFx(now);
+}
+if(window.THREE){try{init3d()}catch(e){R=null;glc.style.display='none'}}else glc.style.display='none';
+resize();
+const first=hashPage();showPage(first);
+try{if(location.hash!=='#'+first)history.replaceState(null,'','#'+first)}catch(e){}
+startFx(first,true);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
